@@ -1,7 +1,7 @@
 import 'dart:ui' show Size;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:teras_admin/main.dart';
+import 'package:teras_admin/app/teras_admin_app.dart';
 
 void main() {
   testWidgets('navigates and toggles responsive sidebar', (tester) async {
@@ -10,7 +10,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const MyApp());
+    await tester.pumpWidget(const TerasAdminApp());
     await tester.pumpAndSettle();
 
     expect(find.text('Data Siswa'), findsNWidgets(2));

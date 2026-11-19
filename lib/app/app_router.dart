@@ -1,0 +1,79 @@
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:teras_admin/features/navigation/presentation/app_shell.dart';
+import 'package:teras_admin/features/shared/presentation/pages/page_title_page.dart';
+
+final GoRouter appRouter = GoRouter(
+  initialLocation: '/siswa/data-siswa',
+  routes: [
+    GoRoute(path: '/', redirect: (context, state) => '/siswa/data-siswa'),
+    ShellRoute(
+      builder: (context, state, child) => AppShell(child: child),
+      routes: [
+        GoRoute(
+          path: '/siswa/data-siswa',
+          pageBuilder: (context, state) => CustomTransitionPage(
+            child: const PageTitlePage('Data Siswa'),
+            transitionsBuilder: (context, animation, secondaryAnimation, child) {
+              return FadeTransition(opacity: animation, child: child);
+            },
+          ),
+        ),
+        GoRoute(
+          path: '/siswa/rombel',
+          pageBuilder: (context, state) => CustomTransitionPage(
+            child: const PageTitlePage('Rombel'),
+            transitionsBuilder: (context, animation, secondaryAnimation, child) {
+              return FadeTransition(opacity: animation, child: child);
+            },
+          ),
+        ),
+        GoRoute(
+          path: '/siswa/kenaikan-kelas',
+          pageBuilder: (context, state) => CustomTransitionPage(
+            child: const PageTitlePage('Kenaikan Kelas'),
+            transitionsBuilder: (context, animation, secondaryAnimation, child) {
+              return FadeTransition(opacity: animation, child: child);
+            },
+          ),
+        ),
+        GoRoute(
+          path: '/rombel',
+          pageBuilder: (context, state) => CustomTransitionPage(
+            child: const PageTitlePage('Rombel'),
+            transitionsBuilder: (context, animation, secondaryAnimation, child) {
+              return FadeTransition(opacity: animation, child: child);
+            },
+          ),
+        ),
+        GoRoute(
+          path: '/guru',
+          pageBuilder: (context, state) => CustomTransitionPage(
+            child: const PageTitlePage('Data Guru'),
+            transitionsBuilder: (context, animation, secondaryAnimation, child) {
+              return FadeTransition(opacity: animation, child: child);
+            },
+          ),
+        ),
+        GoRoute(
+          path: '/bel-sekolah',
+          pageBuilder: (context, state) => CustomTransitionPage(
+            child: const PageTitlePage('Bel Sekolah'),
+            transitionsBuilder: (context, animation, secondaryAnimation, child) {
+              return FadeTransition(opacity: animation, child: child);
+            },
+          ),
+        ),
+        GoRoute(
+          path: '/catatan-harian',
+          pageBuilder: (context, state) => CustomTransitionPage(
+            child: const PageTitlePage('Catatan Harian'),
+            transitionsBuilder: (context, animation, secondaryAnimation, child) {
+              return FadeTransition(opacity: animation, child: child);
+            },
+          ),
+        ),
+      ],
+    ),
+  ],
+);
