@@ -37,4 +37,32 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Catatan Harian'), findsOneWidget);
   });
+
+  testWidgets('opens student import form and validates missing file', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const TerasAdminApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Data Siswa').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Import'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Import Data Siswa'), findsOneWidget);
+    expect(find.text('Hasil import'), findsOneWidget);
+    expect(
+      find.text('Error validasi dari server akan ditampilkan di sini.'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Upload'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pilih file .xlsx terlebih dahulu.'), findsOneWidget);
+  });
 }
