@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:teras_admin/features/school_bells/data/models/school_bell.dart';
 
 class SchoolBellRepository {
@@ -30,7 +31,7 @@ class SchoolBellRepository {
       throw const FormatException('Respons daftar bel harus berupa array JSON.');
     }
 
-    print("Response data: $data[0]"); // Debugging line
+    // debugPrint("Response data: $data[0]"); // Debugging line
 
     return data.map((item) {
       if (item is! Map) {

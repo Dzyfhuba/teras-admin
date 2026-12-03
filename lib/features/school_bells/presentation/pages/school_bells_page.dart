@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:calendar_view/calendar_view.dart';
 // calendar_view uses Flutter Material widgets, separate from material_ui.
 // ignore: deprecated_member_use
@@ -98,7 +100,12 @@ class _SchoolBellsPageState extends State<SchoolBellsPage> {
                   ButtonSegment(value: _BellTab.all, label: Text('Semua Jadwal')),
                 ],
                 selected: {_selectedTab},
-                onSelectionChanged: (selection) => setState(() => _selectedTab = selection.first),
+                onSelectionChanged: (selection) {
+                  final selectedTab = selection.first;
+                  if (selectedTab == _selectedTab) return;
+                  setState(() => _selectedTab = selectedTab);
+                  _loadBells();
+                },
               ),
               SegmentedButton<_CalendarMode>(
                 segments: const [
@@ -172,6 +179,16 @@ class _SchoolBellsPageState extends State<SchoolBellsPage> {
           key: const ValueKey(_CalendarMode.day),
           controller: _controller,
           dateStringBuilder: (date, {secondaryDate}) => '${date.day} ${_monthNames[date.month - 1]} ${date.year}',
+          eventTileBuilder: (context, event, boundary, startDuration, endDuration) {
+            final bell = event.first.event;
+            debugPrint('Building event tile for bell: ${bell is SchoolBell ? bell.name : 'Unknown'}'); // Debugging line
+            if (bell is! SchoolBell) return const SizedBox.shrink();
+            return Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(color: _eventColor(bell), borderRadius: BorderRadius.circular(4)),
+              child: Text('${bell.time}  ${bell.name}', style: const TextStyle(color: Colors.white)),
+            );
+          },
           onEventTap: (events, _) => _selectBell(events),
         );
     }
@@ -226,6 +243,7 @@ class _SchoolBellsPageState extends State<SchoolBellsPage> {
     });
     try {
       final bells = await _repository.getAll();
+      debugPrint(bells.map((bell) => 'Loaded bell: ${bell.name} at ${bell.time}').join('\n')); // Debugging line
       if (!mounted) return;
       setState(() {
         _isLoading = false;
