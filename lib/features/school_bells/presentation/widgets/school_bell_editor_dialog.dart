@@ -8,7 +8,12 @@ const schoolBellDays = <String, String>{
   'kamis': 'Kamis',
   'jumat': 'Jumat',
   'sabtu': 'Sabtu',
-  'minggu': 'Minggu',
+};
+
+const _schoolBellScheduleTypes = <String, String>{
+  'masuk': 'Masuk',
+  'istirahat': 'Istirahat',
+  'pulang': 'Pulang',
 };
 
 class SchoolBellEditorResult {
@@ -41,116 +46,79 @@ class _SchoolBellEditorDialogState extends State<SchoolBellEditorDialog> {
   late final _durationController = TextEditingController(
     text: (widget.bell?.durationSeconds ?? 0).toString(),
   );
-  late final _typeController = TextEditingController(
-    text: widget.bell?.scheduleType ?? 'masuk',
-  );
+  late String _scheduleType = widget.bell?.scheduleType ?? 'masuk';
   late String _day =
       widget.bell?.day ?? _dayFor(widget.initialDate ?? DateTime.now());
   late TimeOfDay _time = _parseTime(widget.bell?.time);
   late DateTime _exceptionDate =
       widget.bell?.exceptionDate ?? widget.initialDate ?? DateTime.now();
   late bool _isActive = widget.bell?.isActive ?? true;
+  late bool _isException = widget.isException;
 
   @override
   void dispose() {
     _nameController.dispose();
     _durationController.dispose();
-    _typeController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(
-        widget.bell == null ? 'Tambah jadwal bel' : 'Edit jadwal bel',
-      ),
-      content: SizedBox(
-        width: 420,
-        child: Form(
-          key: _formKey,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextFormField(
-                  controller: _nameController,
-                  decoration: const InputDecoration(labelText: 'Nama jadwal'),
-                  validator: _required,
-                ),
-                const SizedBox(height: 12),
-                if (widget.isException)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Tanggal pengecualian'),
-                    subtitle: Text(_formatDate(_exceptionDate)),
-                    trailing: const Icon(Icons.calendar_today_outlined),
-                    onTap: _selectDate,
-                  )
-                else
-                  DropdownButtonFormField<String>(
-                    initialValue: _day,
-                    decoration: const InputDecoration(labelText: 'Hari'),
-                    items: schoolBellDays.entries
-                        .map(
-                          (entry) => DropdownMenuItem(
-                            value: entry.key,
-                            child: Text(entry.value),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (value) {
-                      if (value != null) setState(() => _day = value);
-                    },
+    final title = widget.bell == null ? 'Tambah jadwal bel' : 'Edit jadwal bel';
+    if (MediaQuery.sizeOf(context).width <= 600) {
+      return Dialog.fullscreen(
+        child: Scaffold(
+          appBar: AppBar(
+            title: Text(title),
+            leading: IconButton(
+              tooltip: 'Tutup',
+              onPressed: () => Navigator.pop(context),
+              icon: const Icon(Icons.close),
+            ),
+          ),
+          body: SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(20),
+              child: _buildFormFields(),
+            ),
+          ),
+          bottomNavigationBar: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+              child: Row(
+                children: [
+                  if (widget.bell != null)
+                    IconButton(
+                      tooltip: 'Hapus jadwal',
+                      onPressed: _delete,
+                      icon: const Icon(Icons.delete_outline),
+                    ),
+                  const Spacer(),
+                  TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text('Batal'),
                   ),
-                const SizedBox(height: 12),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Waktu'),
-                  subtitle: Text(_formatTime(_time)),
-                  trailing: const Icon(Icons.schedule_outlined),
-                  onTap: _selectTime,
-                ),
-                TextFormField(
-                  controller: _durationController,
-                  decoration: const InputDecoration(
-                    labelText: 'Durasi (detik)',
-                  ),
-                  keyboardType: TextInputType.number,
-                  validator: (value) {
-                    if (value == null || int.tryParse(value) == null) {
-                      return 'Masukkan durasi dalam angka.';
-                    }
-                    if (int.parse(value) < 0) {
-                      return 'Durasi tidak boleh negatif.';
-                    }
-                    return null;
-                  },
-                ),
-                TextFormField(
-                  controller: _typeController,
-                  decoration: const InputDecoration(
-                    labelText: 'Jenis jadwal',
-                    hintText: 'mis. masuk, istirahat, pulang',
-                  ),
-                  validator: _required,
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Jadwal aktif'),
-                  value: _isActive,
-                  onChanged: (value) => setState(() => _isActive = value),
-                ),
-              ],
+                  const SizedBox(width: 8),
+                  FilledButton(onPressed: _save, child: const Text('Simpan')),
+                ],
+              ),
             ),
           ),
         ),
+      );
+    }
+
+    return AlertDialog(
+      title: Text(title),
+      content: SizedBox(
+        width: 420,
+        child: SingleChildScrollView(child: _buildFormFields()),
       ),
       actions: [
         if (widget.bell != null)
           TextButton.icon(
-            onPressed: () =>
-                Navigator.pop(context, const SchoolBellEditorResult.delete()),
+            onPressed: _delete,
             icon: const Icon(Icons.delete_outline),
             label: const Text('Hapus'),
           ),
@@ -163,14 +131,139 @@ class _SchoolBellEditorDialogState extends State<SchoolBellEditorDialog> {
     );
   }
 
+  Widget _buildFormFields() {
+    return Form(
+      key: _formKey,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextFormField(
+            controller: _nameController,
+            decoration: const InputDecoration(labelText: 'Nama jadwal'),
+            validator: _required,
+          ),
+          const SizedBox(height: 12),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              'Pola jadwal',
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
+          ),
+          const SizedBox(height: 8),
+          SegmentedButton<bool>(
+            showSelectedIcon: false,
+            segments: const [
+              ButtonSegment(value: false, label: Text('Berulang')),
+              ButtonSegment(value: true, label: Text('Tanggal khusus')),
+            ],
+            selected: {_isException},
+            onSelectionChanged: (selection) =>
+                setState(() => _isException = selection.first),
+          ),
+          const SizedBox(height: 4),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              _isException
+                  ? 'Jadwal hanya berlaku pada satu tanggal.'
+                  : 'Jadwal berulang setiap minggu pada hari yang dipilih.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+          const SizedBox(height: 8),
+          if (_isException)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Tanggal'),
+              subtitle: Text(_formatDate(_exceptionDate)),
+              trailing: const Icon(Icons.calendar_today_outlined),
+              onTap: _selectDate,
+            )
+          else
+            DropdownButtonFormField<String>(
+              initialValue: _day,
+              decoration: const InputDecoration(labelText: 'Hari'),
+              items: schoolBellDays.entries
+                  .map(
+                    (entry) => DropdownMenuItem(
+                      value: entry.key,
+                      child: Text(entry.value),
+                    ),
+                  )
+                  .toList(),
+              onChanged: (value) {
+                if (value != null) setState(() => _day = value);
+              },
+            ),
+          const SizedBox(height: 12),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Waktu'),
+            subtitle: Text(_formatTime(_time)),
+            trailing: const Icon(Icons.schedule_outlined),
+            onTap: _selectTime,
+          ),
+          TextFormField(
+            controller: _durationController,
+            decoration: const InputDecoration(
+              labelText: 'Durasi (detik)',
+              helperText: '0 sampai 3600 detik',
+            ),
+            keyboardType: TextInputType.number,
+            validator: (value) {
+              final duration = int.tryParse(value ?? '');
+              if (duration == null) {
+                return 'Masukkan durasi dalam angka.';
+              }
+              if (duration < 0) {
+                return 'Durasi tidak boleh negatif.';
+              }
+              if (duration > 3600) {
+                return 'Durasi maksimal 3600 detik.';
+              }
+              return null;
+            },
+          ),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<String>(
+            initialValue: _scheduleType,
+            decoration: const InputDecoration(labelText: 'Jenis jadwal'),
+            items: _schoolBellScheduleTypes.entries
+                .map(
+                  (entry) => DropdownMenuItem(
+                    value: entry.key,
+                    child: Text(entry.value),
+                  ),
+                )
+                .toList(),
+            onChanged: (value) {
+              if (value != null) setState(() => _scheduleType = value);
+            },
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Jadwal aktif'),
+            value: _isActive,
+            onChanged: (value) => setState(() => _isActive = value),
+          ),
+        ],
+      ),
+    );
+  }
+
   String? _required(String? value) =>
       value == null || value.trim().isEmpty ? 'Wajib diisi.' : null;
+
+  void _delete() {
+    Navigator.pop(context, const SchoolBellEditorResult.delete());
+  }
 
   void _save() {
     if (!_formKey.currentState!.validate()) return;
 
-    final date = widget.isException ? _dateOnly(_exceptionDate) : null;
-    final day = widget.isException ? _dayFor(_exceptionDate) : _day;
+    final date = _isException ? _dateOnly(_exceptionDate) : null;
+    final day = _isException ? null : _day;
     Navigator.pop(
       context,
       SchoolBellEditorResult.save(
@@ -179,7 +272,7 @@ class _SchoolBellEditorDialogState extends State<SchoolBellEditorDialog> {
           day: day,
           time: _formatTime(_time),
           durationSeconds: int.parse(_durationController.text),
-          scheduleType: _typeController.text.trim(),
+          scheduleType: _scheduleType,
           exceptionDate: date,
           isActive: _isActive,
         ),
@@ -203,8 +296,10 @@ class _SchoolBellEditorDialogState extends State<SchoolBellEditorDialog> {
   }
 }
 
-String _dayFor(DateTime date) =>
-    schoolBellDays.keys.elementAt(date.weekday - 1);
+String _dayFor(DateTime date) {
+  final weekdayIndex = date.weekday - 1;
+  return schoolBellDays.keys.elementAt(weekdayIndex == 6 ? 0 : weekdayIndex);
+}
 
 TimeOfDay _parseTime(String? time) {
   if (time == null) return TimeOfDay.now();
