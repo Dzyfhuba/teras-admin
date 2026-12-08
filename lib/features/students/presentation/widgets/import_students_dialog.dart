@@ -24,16 +24,14 @@ class _ImportStudentsDialogState extends State<ImportStudentsDialog> {
 
   Future<void> _pickFile(FormFieldState<PlatformFile> field) async {
     try {
-      final result = await FilePicker.platform.pickFiles(
+      final file = await FilePicker.pickFile(
         type: FileType.custom,
         allowedExtensions: const ['xlsx'],
-        withData: true,
       );
-      if (result == null || result.files.isEmpty) {
+      if (file == null) {
         return;
       }
 
-      final file = result.files.single;
       if (!mounted) {
         return;
       }

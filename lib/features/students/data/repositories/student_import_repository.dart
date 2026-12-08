@@ -27,10 +27,7 @@ class StudentImportRepository {
   final Dio _dio;
 
   Future<List<StudentImportCellError>> importStudents(PlatformFile file) async {
-    final bytes = file.bytes;
-    if (bytes == null) {
-      throw StateError('File tidak dapat dibaca. Silakan pilih ulang file.');
-    }
+    final bytes = await file.readAsBytes();
 
     if (_dio.options.baseUrl.isEmpty) {
       throw StateError('API_BASE_URL belum diatur. Atur URL server saat API tersedia.');
