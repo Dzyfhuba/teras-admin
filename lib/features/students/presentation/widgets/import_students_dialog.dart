@@ -1,8 +1,10 @@
+// BEGIN TASK task-05-student-excel-import
+// Prompt: Implement UI import dan ringkasan hasil di dialog ini saja; ikuti openapi.yaml.
 import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:teras_admin/features/students/data/models/student_import_cell_error.dart';
+import 'package:teras_admin/features/students/data/models/student_import_result.dart';
 import 'package:teras_admin/features/students/data/repositories/student_import_repository.dart';
 
 class ImportStudentsDialog extends StatefulWidget {
@@ -17,10 +19,9 @@ class _ImportStudentsDialogState extends State<ImportStudentsDialog> {
   final _repository = StudentImportRepository();
 
   PlatformFile? _selectedFile;
-  List<StudentImportCellError> _cellErrors = const [];
+  StudentImportResult? _importResult;
   String? _requestError;
   bool _isUploading = false;
-  bool _hasUploaded = false;
 
   Future<void> _pickFile(FormFieldState<PlatformFile> field) async {
     try {
@@ -37,9 +38,8 @@ class _ImportStudentsDialogState extends State<ImportStudentsDialog> {
       }
       setState(() {
         _selectedFile = file;
-        _cellErrors = const [];
+        _importResult = null;
         _requestError = null;
-        _hasUploaded = false;
       });
       field.didChange(file);
     } on PlatformException catch (error) {
@@ -61,18 +61,16 @@ class _ImportStudentsDialogState extends State<ImportStudentsDialog> {
     setState(() {
       _isUploading = true;
       _requestError = null;
-      _cellErrors = const [];
-      _hasUploaded = false;
+      _importResult = null;
     });
 
     try {
-      final errors = await _repository.importStudents(_selectedFile!);
+      final result = await _repository.importStudents(_selectedFile!);
       if (!mounted) {
         return;
       }
       setState(() {
-        _cellErrors = errors;
-        _hasUploaded = true;
+        _importResult = result;
       });
     } on StudentImportException catch (error) {
       if (!mounted) {
@@ -80,7 +78,6 @@ class _ImportStudentsDialogState extends State<ImportStudentsDialog> {
       }
       setState(() {
         _requestError = error.message;
-        _cellErrors = error.cellErrors;
       });
     } on DioException catch (error) {
       if (!mounted) {
@@ -200,38 +197,32 @@ class _ImportStudentsDialogState extends State<ImportStudentsDialog> {
               error,
               style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
-            ..._cellErrors.map(
-              (cellError) => Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text('${cellError.cell}: ${cellError.message}'),
-              ),
-            ),
           ],
         ),
       );
     }
 
-    if (_cellErrors.isNotEmpty) {
+    if (_importResult case final result?) {
       return _feedbackContainer(
         context,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          children: _cellErrors
-              .map(
-                (error) => Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Text('${error.cell}: ${error.message}'),
+          children: [
+            Text(
+              'Berhasil diimpor: ${result.imported}\n'
+              'Dilewati: ${result.skipped}\n'
+              'Gagal: ${result.failed}',
+            ),
+            ...result.errors.map(
+              (error) => Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  '${error.sheet}, baris ${error.row}: ${error.reason}',
                 ),
-              )
-              .toList(),
+              ),
+            ),
+          ],
         ),
-      );
-    }
-
-    if (_hasUploaded) {
-      return _feedbackContainer(
-        context,
-        child: const Text('Import berhasil tanpa error.'),
       );
     }
 
@@ -256,3 +247,4 @@ class _ImportStudentsDialogState extends State<ImportStudentsDialog> {
     );
   }
 }
+// END TASK task-05-student-excel-import

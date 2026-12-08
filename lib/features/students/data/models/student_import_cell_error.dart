@@ -1,6 +1,13 @@
+// BEGIN TASK task-05-student-excel-import
 class StudentImportCellError {
-  const StudentImportCellError({required this.cell, required this.message});
+  const StudentImportCellError({
+    required this.sheet,
+    required this.row,
+    required this.reason,
+  });
 
-  final String cell;
-  final String message;
+  final String sheet;
+  final int row;
+  final String reason;
 }
+// END TASK task-05-student-excel-import
