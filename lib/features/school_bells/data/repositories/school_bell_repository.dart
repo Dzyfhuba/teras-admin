@@ -1,3 +1,4 @@
+// BEGIN TASK task-13-school-bell
 import 'package:dio/dio.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:teras_admin/features/school_bells/data/models/school_bell.dart';
@@ -27,14 +28,18 @@ class SchoolBellRepository {
       data = data['data'];
     }
     if (data is! List) {
-      throw const FormatException('Respons daftar bel harus berupa array JSON.');
+      throw const FormatException(
+        'Respons daftar bel harus berupa array JSON.',
+      );
     }
 
     // debugPrint("Response data: $data[0]"); // Debugging line
 
     return data.map((item) {
       if (item is! Map) {
-        throw const FormatException('Setiap jadwal bel harus berupa object JSON.');
+        throw const FormatException(
+          'Setiap jadwal bel harus berupa object JSON.',
+        );
       }
       return SchoolBell.fromJson(Map<String, dynamic>.from(item));
     }).toList();
@@ -45,13 +50,18 @@ class SchoolBellRepository {
     _checkResponse(response);
   }
 
-  Future<void> update(String id, SchoolBellInput bell) async {
-    final response = await _dio.patch<Object?>('$_path/${Uri.encodeComponent(id)}', data: bell.toJson());
+  Future<void> update(int id, SchoolBellInput bell) async {
+    final response = await _dio.patch<Object?>(
+      '$_path/${Uri.encodeComponent(id.toString())}',
+      data: bell.toJson(),
+    );
     _checkResponse(response);
   }
 
-  Future<void> delete(String id) async {
-    final response = await _dio.delete<Object?>('$_path/${Uri.encodeComponent(id)}');
+  Future<void> delete(int id) async {
+    final response = await _dio.delete<Object?>(
+      '$_path/${Uri.encodeComponent(id.toString())}',
+    );
     _checkResponse(response);
   }
 
@@ -75,3 +85,4 @@ class SchoolBellApiException implements Exception {
   @override
   String toString() => message;
 }
+// END TASK task-13-school-bell
