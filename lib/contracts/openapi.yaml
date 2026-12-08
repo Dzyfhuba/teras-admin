@@ -1,0 +1,1477 @@
+openapi: 3.0.3
+info:
+  title: Teras Admin Flutter API
+  version: 1.0.0
+  description: >
+    Desired API contract for the Flutter client. The backend can import this
+    contract into Swagger after aligning routes and response schemas. Database
+    reference columns are ordinary IDs; this contract does not require database
+    foreign-key constraints. Read access is intended for admin, kepala_sekolah,
+    guru, and staff; write permissions follow the backend role matrix.
+servers:
+  - url: http://localhost:8000
+    description: Local Laravel server
+security:
+  - sanctumBearer: []
+tags:
+  - name: Auth
+  - name: Academic years
+  - name: Students
+  - name: Sections
+  - name: Student sections
+  - name: Employees
+  - name: Promotions
+  - name: Daily notes
+  - name: School bells
+paths:
+  # BEGIN TASK task-02-auth-response
+  /api/login:
+    post:
+      tags: [Auth]
+      operationId: login
+      security: []
+      summary: Login dan membuat Sanctum bearer token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, format: password }
+                device_name: { type: string, maxLength: 255 }
+      responses:
+        '200':
+          description: Login berhasil
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /api/logout:
+    post:
+      tags: [Auth]
+      operationId: logout
+      summary: Cabut token aktif
+      responses:
+        '200': { $ref: '#/components/responses/Message' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/me:
+    get:
+      tags: [Auth]
+      operationId: getCurrentUser
+      summary: Ambil profil pengguna aktif
+      responses:
+        '200':
+          description: Profil pengguna
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/UserProfile' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  # END TASK task-02-auth-response
+  # BEGIN TASK task-03-academic-year
+  /api/academic-years:
+    get:
+      tags: [Academic years]
+      operationId: listAcademicYears
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+        - $ref: '#/components/parameters/Sort'
+        - $ref: '#/components/parameters/Direction'
+        - name: search
+          in: query
+          schema: { type: string }
+        - name: is_active
+          in: query
+          schema: { type: boolean }
+      responses:
+        '200':
+          description: Daftar tahun ajaran
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcademicYearPageResponse'
+    post:
+      tags: [Academic years]
+      operationId: createAcademicYear
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AcademicYearInput' }
+      responses:
+        '201': { $ref: '#/components/responses/AcademicYearResource' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /api/academic-years/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Academic years]
+      operationId: getAcademicYear
+      responses:
+        '200': { $ref: '#/components/responses/AcademicYearResource' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Academic years]
+      operationId: replaceAcademicYear
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AcademicYearInput' }
+      responses:
+        '200': { $ref: '#/components/responses/AcademicYearResource' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+    patch:
+      tags: [Academic years]
+      operationId: updateAcademicYear
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AcademicYearPatch' }
+      responses:
+        '200': { $ref: '#/components/responses/AcademicYearResource' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+    delete:
+      tags: [Academic years]
+      operationId: deleteAcademicYear
+      responses:
+        '200': { $ref: '#/components/responses/Message' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/academic-years/{id}/activate:
+    patch:
+      tags: [Academic years]
+      operationId: activateAcademicYear
+      summary: Jadikan satu tahun ajaran aktif
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200': { $ref: '#/components/responses/AcademicYearResource' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  # END TASK task-03-academic-year
+
+  # BEGIN TASK task-04-student-crud
+  /api/students:
+    get:
+      tags: [Students]
+      operationId: listStudents
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+        - $ref: '#/components/parameters/Sort'
+        - $ref: '#/components/parameters/Direction'
+        - name: search
+          in: query
+          schema: { type: string, description: Cari nama, NIS, atau NISN }
+        - name: jenis_kelamin
+          in: query
+          schema: { type: string, enum: [Laki-laki, Perempuan, Transgender] }
+        - name: asal_sekolah
+          in: query
+          schema: { type: string }
+        - name: section_id
+          in: query
+          schema: { type: integer }
+        - name: academic_year_id
+          in: query
+          schema: { type: integer }
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/StudentStatus' }
+      responses:
+        '200':
+          description: Daftar siswa dan metadata pagination
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StudentPageResponse' }
+    post:
+      tags: [Students]
+      operationId: createStudent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StudentInput' }
+      responses:
+        '201': { $ref: '#/components/responses/StudentResource' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /api/students/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Students]
+      operationId: getStudent
+      responses:
+        '200': { $ref: '#/components/responses/StudentResource' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Students]
+      operationId: replaceStudent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StudentInput' }
+      responses:
+        '200': { $ref: '#/components/responses/StudentResource' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+    patch:
+      tags: [Students]
+      operationId: updateStudent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StudentPatch' }
+      responses:
+        '200': { $ref: '#/components/responses/StudentResource' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+    delete:
+      tags: [Students]
+      operationId: deleteStudent
+      responses:
+        '200': { $ref: '#/components/responses/Message' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  # END TASK task-04-student-crud
+
+  # BEGIN TASK task-05-student-excel-import
+  /api/students/import:
+    post:
+      tags: [Students]
+      operationId: importStudents
+      summary: Impor workbook Excel siswa
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary, description: XLSX maksimal 10 MB }
+      responses:
+        '200':
+          description: Ringkasan import
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ImportSummaryResponse' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  # END TASK task-05-student-excel-import
+
+  # BEGIN TASK task-06-excel-template
+  /api/students/import/template:
+    get:
+      tags: [Students]
+      operationId: downloadStudentImportTemplate
+      summary: Unduh workbook template XLSX
+      responses:
+        '200':
+          description: File template XLSX
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema: { type: string, format: binary }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  # END TASK task-06-excel-template
+
+  # BEGIN TASK task-08-student-section
+  /api/students/{id}/sections:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Student sections]
+      operationId: listStudentSections
+      responses:
+        '200': { $ref: '#/components/responses/Message' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Student sections]
+      operationId: attachStudentToSection
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [section_id]
+              properties:
+                section_id: { type: integer }
+                status: { $ref: '#/components/schemas/StudentStatus' }
+      responses:
+        '201': { $ref: '#/components/responses/Message' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  # END TASK task-08-student-section
+  # BEGIN TASK task-07-section-crud
+  /api/sections:
+    get:
+      tags: [Sections]
+      operationId: listSections
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+        - name: academic_year_id
+          in: query
+          schema: { type: integer }
+        - name: grade
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 6 }
+        - name: search
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: Daftar rombel dengan pagination
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SectionPageResponse' }
+    post:
+      tags: [Sections]
+      operationId: createSection
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SectionInput' }
+      responses:
+        '201': { $ref: '#/components/responses/SectionResource' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /api/sections/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Sections]
+      operationId: getSection
+      responses:
+        '200': { $ref: '#/components/responses/SectionResource' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Sections]
+      operationId: replaceSection
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SectionInput' }
+      responses:
+        '200': { $ref: '#/components/responses/SectionResource' }
+    patch:
+      tags: [Sections]
+      operationId: updateSection
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SectionPatch' }
+      responses:
+        '200': { $ref: '#/components/responses/SectionResource' }
+    delete:
+      tags: [Sections]
+      operationId: deleteSection
+      responses:
+        '200': { $ref: '#/components/responses/Message' }
+  # END TASK task-07-section-crud
+
+  # BEGIN TASK task-08-student-section
+  /api/sections/{id}/students:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Student sections]
+      operationId: listSectionStudents
+      responses:
+        '200':
+          description: Daftar siswa di rombel
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StudentPageResponse' }
+    post:
+      tags: [Student sections]
+      operationId: attachStudentsToSection
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [student_ids]
+              properties:
+                student_ids:
+                  type: array
+                  items: { type: integer }
+                status: { $ref: '#/components/schemas/StudentStatus' }
+      responses:
+        '201': { $ref: '#/components/responses/Message' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /api/sections/{section_id}/students/{student_id}:
+    delete:
+      tags: [Student sections]
+      operationId: detachStudentFromSection
+      parameters:
+        - name: section_id
+          in: path
+          required: true
+          schema: { type: integer }
+        - name: student_id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { $ref: '#/components/responses/Message' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/student-sections:
+    get:
+      tags: [Student sections]
+      operationId: listStudentSectionHistory
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+      responses:
+        '200':
+          description: Riwayat relasi siswa-rombel
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StudentSectionPageResponse' }
+    post:
+      tags: [Student sections]
+      operationId: createStudentSection
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StudentSectionInput' }
+      responses:
+        '201': { $ref: '#/components/responses/StudentSectionResource' }
+  /api/student-sections/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Student sections]
+      operationId: getStudentSection
+      responses:
+        '200': { $ref: '#/components/responses/StudentSectionResource' }
+    patch:
+      tags: [Student sections]
+      operationId: updateStudentSection
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StudentSectionInput' }
+      responses:
+        '200': { $ref: '#/components/responses/StudentSectionResource' }
+    delete:
+      tags: [Student sections]
+      operationId: deleteStudentSection
+      responses:
+        '200': { $ref: '#/components/responses/Message' }
+  /api/student-sections/{id}/status:
+    patch:
+      tags: [Student sections]
+      operationId: updateStudentSectionStatus
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { $ref: '#/components/schemas/StudentStatus' }
+      responses:
+        '200': { $ref: '#/components/responses/Message' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  # END TASK task-08-student-section
+
+  # BEGIN TASK task-09-employee-crud
+  /api/employees:
+    get:
+      tags: [Employees]
+      operationId: listEmployees
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+        - name: search
+          in: query
+          schema: { type: string }
+        - name: category
+          in: query
+          schema: { type: string, enum: [guru, tendik, non-satmikal] }
+        - name: is_active
+          in: query
+          schema: { type: boolean }
+        - name: has_user
+          in: query
+          schema: { type: boolean }
+      responses:
+        '200':
+          description: Daftar guru dan pegawai
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EmployeePageResponse' }
+    post:
+      tags: [Employees]
+      operationId: createEmployee
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EmployeeInput' }
+      responses:
+        '201': { $ref: '#/components/responses/EmployeeResource' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /api/employees/available-for-homeroom:
+    get:
+      tags: [Employees]
+      operationId: listAvailableHomeroomTeachers
+      parameters:
+        - name: academic_year_id
+          in: query
+          schema: { type: integer }
+        - name: exclude_section_id
+          in: query
+          schema: { type: integer }
+        - name: search
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: Guru yang tersedia untuk wali kelas
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EmployeeCollectionResponse' }
+  /api/employees/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Employees]
+      operationId: getEmployee
+      responses:
+        '200': { $ref: '#/components/responses/EmployeeResource' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Employees]
+      operationId: replaceEmployee
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EmployeeInput' }
+      responses:
+        '200': { $ref: '#/components/responses/EmployeeResource' }
+    patch:
+      tags: [Employees]
+      operationId: updateEmployee
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EmployeePatch' }
+      responses:
+        '200': { $ref: '#/components/responses/EmployeeResource' }
+    delete:
+      tags: [Employees]
+      operationId: deleteEmployee
+      responses:
+        '200': { $ref: '#/components/responses/Message' }
+  # END TASK task-09-employee-crud
+
+  # BEGIN TASK task-10-promotion-status
+  /api/promotions:
+    get:
+      tags: [Promotions]
+      operationId: listPromotions
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+      responses:
+        '200':
+          description: Riwayat proses kenaikan kelas
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PromotionPageResponse' }
+    post:
+      tags: [Promotions]
+      operationId: executePromotion
+      summary: Eksekusi batch promosi siswa secara transaksional
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PromotionExecutionInput' }
+      responses:
+        '201': { $ref: '#/components/responses/PromotionResource' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  # END TASK task-10-promotion-status
+
+  # BEGIN TASK task-11-promotion-execution
+  /api/promotions/preview:
+    post:
+      tags: [Promotions]
+      operationId: previewPromotion
+      summary: Preview siswa dan pilihan status sebelum eksekusi
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [source_academic_year_id, target_academic_year_id]
+              properties:
+                source_academic_year_id: { type: integer }
+                target_academic_year_id: { type: integer }
+                source_section_id: { type: integer, nullable: true }
+      responses:
+        '200': { $ref: '#/components/responses/Message' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /api/promotions/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Promotions]
+      operationId: getPromotion
+      responses:
+        '200': { $ref: '#/components/responses/PromotionResource' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/promotions/{id}/undo:
+    post:
+      tags: [Promotions]
+      operationId: undoPromotion
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200': { $ref: '#/components/responses/PromotionResource' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  # END TASK task-11-promotion-execution
+
+  # BEGIN TASK task-12-daily-notes
+  /api/daily-notes:
+    get:
+      tags: [Daily notes]
+      operationId: listDailyNotes
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+        - name: date
+          in: query
+          schema: { type: string, format: date }
+        - name: student_id
+          in: query
+          schema: { type: integer }
+        - name: section_id
+          in: query
+          schema: { type: integer }
+        - name: employee_id
+          in: query
+          schema: { type: integer }
+        - name: academic_year_id
+          in: query
+          schema: { type: integer }
+        - name: category
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: Daftar catatan harian
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DailyNotePageResponse' }
+    post:
+      tags: [Daily notes]
+      operationId: createDailyNote
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DailyNoteInput' }
+      responses:
+        '201': { $ref: '#/components/responses/DailyNoteResource' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /api/daily-notes/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Daily notes]
+      operationId: getDailyNote
+      responses:
+        '200': { $ref: '#/components/responses/DailyNoteResource' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Daily notes]
+      operationId: replaceDailyNote
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DailyNoteInput' }
+      responses:
+        '200': { $ref: '#/components/responses/DailyNoteResource' }
+    patch:
+      tags: [Daily notes]
+      operationId: updateDailyNote
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DailyNotePatch' }
+      responses:
+        '200': { $ref: '#/components/responses/DailyNoteResource' }
+    delete:
+      tags: [Daily notes]
+      operationId: deleteDailyNote
+      responses:
+        '200': { $ref: '#/components/responses/Message' }
+  # END TASK task-12-daily-notes
+
+  # BEGIN TASK task-13-school-bell
+  /api/school-bells:
+    get:
+      tags: [School bells]
+      operationId: listSchoolBells
+      parameters:
+        - name: day
+          in: query
+          schema: { type: string, enum: [senin, selasa, rabu, kamis, jumat, sabtu] }
+        - name: schedule_type
+          in: query
+          schema: { type: string, enum: [masuk, istirahat, pulang] }
+        - name: is_active
+          in: query
+          schema: { type: boolean }
+      responses:
+        '200':
+          description: Daftar jadwal bel
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SchoolBellCollectionResponse' }
+    post:
+      tags: [School bells]
+      operationId: createSchoolBell
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SchoolBellInput' }
+      responses:
+        '201': { $ref: '#/components/responses/SchoolBellResource' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /api/school-bells/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [School bells]
+      operationId: getSchoolBell
+      responses:
+        '200': { $ref: '#/components/responses/SchoolBellResource' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [School bells]
+      operationId: replaceSchoolBell
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SchoolBellInput' }
+      responses:
+        '200': { $ref: '#/components/responses/SchoolBellResource' }
+    patch:
+      tags: [School bells]
+      operationId: updateSchoolBell
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SchoolBellPatch' }
+      responses:
+        '200': { $ref: '#/components/responses/SchoolBellResource' }
+    delete:
+      tags: [School bells]
+      operationId: deleteSchoolBell
+      responses:
+        '200': { $ref: '#/components/responses/Message' }
+  /api/school-bells/{id}/test:
+    post:
+      tags: [School bells]
+      operationId: testSchoolBell
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200': { $ref: '#/components/responses/Message' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  # END TASK task-13-school-bell
+
+components:
+  securitySchemes:
+    sanctumBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: Sanctum token
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer }
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    PerPage:
+      name: per_page
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 15 }
+    Sort:
+      name: sort
+      in: query
+      schema: { type: string }
+    Direction:
+      name: direction
+      in: query
+      schema: { type: string, enum: [asc, desc], default: asc }
+  responses:
+    Message:
+      description: Operasi berhasil
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Envelope' }
+    AcademicYearResource:
+      description: Data tahun ajaran
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Envelope'
+              - type: object
+                properties:
+                  data: { $ref: '#/components/schemas/AcademicYear' }
+    StudentResource:
+      description: Data siswa
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Envelope'
+              - type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Student' }
+    SectionResource:
+      description: Data rombel
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Envelope'
+              - type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Section' }
+    StudentSectionResource:
+      description: Data relasi siswa-rombel
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Envelope'
+              - type: object
+                properties:
+                  data: { $ref: '#/components/schemas/StudentSection' }
+    EmployeeResource:
+      description: Data guru/pegawai
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Envelope'
+              - type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Employee' }
+    PromotionResource:
+      description: Data riwayat promosi
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Envelope'
+              - type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Promotion' }
+    DailyNoteResource:
+      description: Data catatan harian
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Envelope'
+              - type: object
+                properties:
+                  data: { $ref: '#/components/schemas/DailyNote' }
+    SchoolBellResource:
+      description: Data jadwal bel
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Envelope'
+              - type: object
+                properties:
+                  data: { $ref: '#/components/schemas/SchoolBell' }
+    Collection:
+      description: Daftar data
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/CollectionResponse' }
+    Paginated:
+      description: Daftar data dengan pagination
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/PaginatedResponse' }
+    Unauthorized:
+      description: Token tidak tersedia atau tidak valid
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    Forbidden:
+      description: Pengguna terautentikasi tetapi tidak memiliki role yang diizinkan
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    NotFound:
+      description: Data tidak ditemukan
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    ValidationError:
+      description: Validasi gagal
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ValidationErrorResponse' }
+  schemas:
+    Envelope:
+      type: object
+      required: [message, data]
+      properties:
+        message: { type: string }
+        data: {}
+    CollectionResponse:
+      type: object
+      required: [message, data]
+      properties:
+        message: { type: string }
+        data:
+          type: array
+          items: {}
+    PaginatedResponse:
+      type: object
+      required: [message, data, meta]
+      properties:
+        message: { type: string }
+        data:
+          type: array
+          items: {}
+        meta: { $ref: '#/components/schemas/PageMeta' }
+    AcademicYearPageResponse:
+      allOf:
+        - $ref: '#/components/schemas/PaginatedResponse'
+        - type: object
+          properties:
+            data:
+              type: array
+              items: { $ref: '#/components/schemas/AcademicYear' }
+    StudentPageResponse:
+      allOf:
+        - $ref: '#/components/schemas/PaginatedResponse'
+        - type: object
+          properties:
+            data:
+              type: array
+              items: { $ref: '#/components/schemas/Student' }
+    SectionPageResponse:
+      allOf:
+        - $ref: '#/components/schemas/PaginatedResponse'
+        - type: object
+          properties:
+            data:
+              type: array
+              items: { $ref: '#/components/schemas/Section' }
+    StudentSectionPageResponse:
+      allOf:
+        - $ref: '#/components/schemas/PaginatedResponse'
+        - type: object
+          properties:
+            data:
+              type: array
+              items: { $ref: '#/components/schemas/StudentSection' }
+    EmployeePageResponse:
+      allOf:
+        - $ref: '#/components/schemas/PaginatedResponse'
+        - type: object
+          properties:
+            data:
+              type: array
+              items: { $ref: '#/components/schemas/Employee' }
+    PromotionPageResponse:
+      allOf:
+        - $ref: '#/components/schemas/PaginatedResponse'
+        - type: object
+          properties:
+            data:
+              type: array
+              items: { $ref: '#/components/schemas/Promotion' }
+    DailyNotePageResponse:
+      allOf:
+        - $ref: '#/components/schemas/PaginatedResponse'
+        - type: object
+          properties:
+            data:
+              type: array
+              items: { $ref: '#/components/schemas/DailyNote' }
+    SchoolBellCollectionResponse:
+      allOf:
+        - $ref: '#/components/schemas/CollectionResponse'
+        - type: object
+          properties:
+            data:
+              type: array
+              items: { $ref: '#/components/schemas/SchoolBell' }
+    EmployeeCollectionResponse:
+      allOf:
+        - $ref: '#/components/schemas/CollectionResponse'
+        - type: object
+          properties:
+            data:
+              type: array
+              items: { $ref: '#/components/schemas/Employee' }
+    PageMeta:
+      type: object
+      required: [current_page, last_page, per_page, total]
+      properties:
+        current_page: { type: integer }
+        last_page: { type: integer }
+        per_page: { type: integer }
+        total: { type: integer }
+    ErrorResponse:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string }
+    ValidationErrorResponse:
+      type: object
+      required: [message, errors]
+      properties:
+        message: { type: string, enum: [Validation failed] }
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items: { type: string }
+    LoginResponse:
+      type: object
+      required: [message, data]
+      properties:
+        message: { type: string }
+        data:
+          type: object
+          required: [token, token_type, user]
+          properties:
+            token: { type: string }
+            token_type: { type: string, enum: [Bearer] }
+            user: { $ref: '#/components/schemas/UserProfile' }
+    UserProfile:
+      type: object
+      required: [id, name, email, role]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        email: { type: string, format: email }
+        role: { type: string, enum: [admin, kepala_sekolah, guru, staff] }
+        email_verified_at: { type: string, format: date-time, nullable: true }
+        created_at: { type: string, format: date-time, nullable: true }
+        updated_at: { type: string, format: date-time, nullable: true }
+    AcademicYear:
+      type: object
+      required: [id, name, is_active]
+      properties:
+        id: { type: integer }
+        name: { type: string, example: 2026/2027 }
+        date_start: { type: string, format: date, nullable: true }
+        date_end: { type: string, format: date, nullable: true }
+        is_active: { type: boolean }
+        created_at: { type: string, format: date-time, nullable: true }
+        updated_at: { type: string, format: date-time, nullable: true }
+        deleted_at: { type: string, format: date-time, nullable: true }
+    AcademicYearInput:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, maxLength: 255 }
+        date_start: { type: string, format: date, nullable: true }
+        date_end: { type: string, format: date, nullable: true }
+        is_active: { type: boolean, default: false }
+    AcademicYearPatch:
+      type: object
+      properties:
+        name: { type: string, maxLength: 255 }
+        date_start: { type: string, format: date, nullable: true }
+        date_end: { type: string, format: date, nullable: true }
+        is_active: { type: boolean }
+    StudentStatus:
+      type: string
+      enum: [aktif, lulus, tinggal kelas, mutasi keluar, mutasi masuk, drop out]
+    Student:
+      type: object
+      required: [id, nama_lengkap]
+      properties:
+        id: { type: integer }
+        nama_lengkap: { type: string }
+        nis: { type: string, nullable: true }
+        asal_sekolah: { type: string, nullable: true }
+        nisn: { type: string, nullable: true }
+        nik: { type: string, nullable: true }
+        jenis_kelamin: { type: string, enum: [Laki-laki, Perempuan, Transgender], nullable: true }
+        tempat_lahir: { type: string, nullable: true }
+        tanggal_lahir: { type: string, format: date, nullable: true }
+        kk: { type: string, nullable: true }
+        alamat: { type: string, nullable: true }
+        telepon: { type: string, nullable: true }
+        ayah_nama: { type: string, nullable: true }
+        ayah_nik: { type: string, nullable: true }
+        ayah_pendidikan: { type: string, nullable: true }
+        ayah_pekerjaan: { type: string, nullable: true }
+        ayah_tempat_lahir: { type: string, nullable: true }
+        ayah_tanggal_lahir: { type: string, format: date, nullable: true }
+        ayah_penghasilan: { type: string, nullable: true }
+        ayah_telepon: { type: string, nullable: true }
+        ibu_nama: { type: string, nullable: true }
+        ibu_nik: { type: string, nullable: true }
+        ibu_pendidikan: { type: string, nullable: true }
+        ibu_pekerjaan: { type: string, nullable: true }
+        ibu_tempat_lahir: { type: string, nullable: true }
+        ibu_tanggal_lahir: { type: string, format: date, nullable: true }
+        ibu_penghasilan: { type: string, nullable: true }
+        ibu_telepon: { type: string, nullable: true }
+        wali_nama: { type: string, nullable: true }
+        wali_nik: { type: string, nullable: true }
+        wali_pendidikan: { type: string, nullable: true }
+        wali_pekerjaan: { type: string, nullable: true }
+        wali_tempat_lahir: { type: string, nullable: true }
+        wali_tanggal_lahir: { type: string, format: date, nullable: true }
+        wali_penghasilan: { type: string, nullable: true }
+        wali_telepon: { type: string, nullable: true }
+        created_at: { type: string, format: date-time, nullable: true }
+        updated_at: { type: string, format: date-time, nullable: true }
+        deleted_at: { type: string, format: date-time, nullable: true }
+    StudentInput:
+      type: object
+      required: [nama_lengkap]
+      description: Field input memakai nama kolom snake_case; id dan timestamp tidak dikirim.
+      properties:
+        nama_lengkap: { type: string, maxLength: 255 }
+        nis: { type: string, nullable: true }
+        asal_sekolah: { type: string, nullable: true }
+        nisn: { type: string, nullable: true }
+        nik: { type: string, nullable: true }
+        jenis_kelamin: { type: string, enum: [Laki-laki, Perempuan, Transgender], nullable: true }
+        tempat_lahir: { type: string, nullable: true }
+        tanggal_lahir: { type: string, format: date, nullable: true }
+        kk: { type: string, nullable: true }
+        alamat: { type: string, nullable: true }
+        telepon: { type: string, nullable: true }
+        ayah_nama: { type: string, nullable: true }
+        ayah_nik: { type: string, nullable: true }
+        ayah_pendidikan: { type: string, nullable: true }
+        ayah_pekerjaan: { type: string, nullable: true }
+        ayah_tempat_lahir: { type: string, nullable: true }
+        ayah_tanggal_lahir: { type: string, format: date, nullable: true }
+        ayah_penghasilan: { type: string, nullable: true }
+        ayah_telepon: { type: string, nullable: true }
+        ibu_nama: { type: string, nullable: true }
+        ibu_nik: { type: string, nullable: true }
+        ibu_pendidikan: { type: string, nullable: true }
+        ibu_pekerjaan: { type: string, nullable: true }
+        ibu_tempat_lahir: { type: string, nullable: true }
+        ibu_tanggal_lahir: { type: string, format: date, nullable: true }
+        ibu_penghasilan: { type: string, nullable: true }
+        ibu_telepon: { type: string, nullable: true }
+        wali_nama: { type: string, nullable: true }
+        wali_nik: { type: string, nullable: true }
+        wali_pendidikan: { type: string, nullable: true }
+        wali_pekerjaan: { type: string, nullable: true }
+        wali_tempat_lahir: { type: string, nullable: true }
+        wali_tanggal_lahir: { type: string, format: date, nullable: true }
+        wali_penghasilan: { type: string, nullable: true }
+        wali_telepon: { type: string, nullable: true }
+    StudentPatch:
+      type: object
+      description: Field siswa yang dikirim bersifat parsial.
+      additionalProperties: true
+    ImportSummaryResponse:
+      type: object
+      properties:
+        message: { type: string }
+        data:
+          type: object
+          properties:
+            imported: { type: integer }
+            skipped: { type: integer }
+            failed: { type: integer }
+            errors:
+              type: array
+              items:
+                type: object
+                properties:
+                  sheet: { type: string }
+                  row: { type: integer }
+                  reason: { type: string }
+    Section:
+      type: object
+      required: [id, academic_year_id, grade, name]
+      properties:
+        id: { type: integer }
+        academic_year_id: { type: integer }
+        grade: { type: integer, minimum: 1, maximum: 6 }
+        name: { type: string }
+        wali_kelas_id: { type: integer, nullable: true }
+        created_at: { type: string, format: date-time, nullable: true }
+        updated_at: { type: string, format: date-time, nullable: true }
+    SectionInput:
+      type: object
+      required: [academic_year_id, grade, name]
+      properties:
+        academic_year_id: { type: integer }
+        grade: { type: integer, minimum: 1, maximum: 6 }
+        name: { type: string }
+        wali_kelas_id: { type: integer, nullable: true }
+    SectionPatch:
+      type: object
+      properties:
+        academic_year_id: { type: integer }
+        grade: { type: integer, minimum: 1, maximum: 6 }
+        name: { type: string }
+        wali_kelas_id: { type: integer, nullable: true }
+    StudentSection:
+      type: object
+      required: [id, student_id]
+      properties:
+        id: { type: integer }
+        student_id: { type: integer }
+        section_id: { type: integer, nullable: true }
+        status:
+          type: string
+          enum: [aktif, lulus, tinggal kelas, mutasi keluar, mutasi masuk, drop out]
+          nullable: true
+        created_at: { type: string, format: date-time, nullable: true }
+        updated_at: { type: string, format: date-time, nullable: true }
+    StudentSectionInput:
+      type: object
+      required: [student_id]
+      properties:
+        student_id: { type: integer }
+        section_id: { type: integer, nullable: true }
+        status:
+          type: string
+          enum: [aktif, lulus, tinggal kelas, mutasi keluar, mutasi masuk, drop out]
+          nullable: true
+    Employee:
+      type: object
+      required: [id, nama_lengkap, is_active]
+      properties:
+        id: { type: integer }
+        user_id: { type: integer, nullable: true }
+        nama_lengkap: { type: string }
+        title_depan: { type: string, nullable: true }
+        title_belakang: { type: string, nullable: true }
+        category: { type: string, enum: [guru, tendik, non-satmikal], nullable: true }
+        nik: { type: string, nullable: true }
+        nip: { type: string, nullable: true }
+        nuptk: { type: string, nullable: true }
+        niy: { type: string, nullable: true }
+        jenis_kelamin: { type: string, enum: [Laki-laki, Perempuan], nullable: true }
+        tempat_lahir: { type: string, nullable: true }
+        tanggal_lahir: { type: string, format: date, nullable: true }
+        alamat: { type: string, nullable: true }
+        telepon: { type: string, nullable: true }
+        pendidikan_terakhir: { type: string, nullable: true }
+        jabatan: { type: string, nullable: true }
+        tmt_jabatan: { type: string, format: date, nullable: true }
+        is_active: { type: boolean }
+        created_at: { type: string, format: date-time, nullable: true }
+        updated_at: { type: string, format: date-time, nullable: true }
+        deleted_at: { type: string, format: date-time, nullable: true }
+    EmployeeInput:
+      type: object
+      required: [nama_lengkap]
+      properties:
+        user_id: { type: integer, nullable: true }
+        nama_lengkap: { type: string }
+        title_depan: { type: string, nullable: true }
+        title_belakang: { type: string, nullable: true }
+        category: { type: string, enum: [guru, tendik, non-satmikal], nullable: true }
+        nik: { type: string, nullable: true }
+        nip: { type: string, nullable: true }
+        nuptk: { type: string, nullable: true }
+        niy: { type: string, nullable: true }
+        jenis_kelamin: { type: string, enum: [Laki-laki, Perempuan], nullable: true }
+        tempat_lahir: { type: string, nullable: true }
+        tanggal_lahir: { type: string, format: date, nullable: true }
+        alamat: { type: string, nullable: true }
+        telepon: { type: string, nullable: true }
+        pendidikan_terakhir: { type: string, nullable: true }
+        jabatan: { type: string, nullable: true }
+        tmt_jabatan: { type: string, format: date, nullable: true }
+        is_active: { type: boolean, default: true }
+    EmployeePatch:
+      type: object
+      description: Field pegawai yang dikirim bersifat parsial.
+      additionalProperties: true
+    Promotion:
+      type: object
+      required: [id, source_academic_year_id, target_academic_year_id, status]
+      properties:
+        id: { type: integer }
+        source_academic_year_id: { type: integer }
+        target_academic_year_id: { type: integer }
+        source_section_id: { type: integer, nullable: true }
+        target_section_id: { type: integer, nullable: true }
+        employee_id: { type: integer, nullable: true }
+        status: { type: string, enum: [draft, processed, undone] }
+        notes: { type: string, nullable: true }
+        processed_at: { type: string, format: date-time, nullable: true }
+        undone_at: { type: string, format: date-time, nullable: true }
+        created_at: { type: string, format: date-time, nullable: true }
+        updated_at: { type: string, format: date-time, nullable: true }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/PromotionItem' }
+    PromotionAction:
+      type: string
+      enum: [naik, tinggal kelas, lulus, mutasi keluar, mutasi masuk]
+    PromotionExecutionInput:
+      type: object
+      required: [source_academic_year_id, target_academic_year_id, source_section_id]
+      properties:
+        source_academic_year_id: { type: integer }
+        target_academic_year_id: { type: integer }
+        source_section_id: { type: integer }
+        target_section_id: { type: integer, nullable: true }
+        notes: { type: string, nullable: true }
+        items:
+          type: array
+          items:
+            type: object
+            required: [student_id, action]
+            properties:
+              student_id: { type: integer }
+              action: { $ref: '#/components/schemas/PromotionAction' }
+              target_section_id: { type: integer, nullable: true }
+    PromotionItem:
+      type: object
+      required: [id, promotion_id, student_id, action, status]
+      properties:
+        id: { type: integer }
+        promotion_id: { type: integer }
+        student_id: { type: integer }
+        source_student_section_id: { type: integer, nullable: true }
+        created_student_section_id: { type: integer, nullable: true }
+        target_section_id: { type: integer, nullable: true }
+        action: { $ref: '#/components/schemas/PromotionAction' }
+        status: { type: string, enum: [pending, processed, undone] }
+        previous_status:
+          type: string
+          enum: [aktif, lulus, tinggal kelas, mutasi keluar, mutasi masuk, drop out]
+          nullable: true
+        created_at: { type: string, format: date-time, nullable: true }
+        updated_at: { type: string, format: date-time, nullable: true }
+    DailyNote:
+      type: object
+      required: [id, date, content]
+      properties:
+        id: { type: integer }
+        student_id: { type: integer, nullable: true }
+        section_id: { type: integer, nullable: true }
+        employee_id: { type: integer, nullable: true }
+        academic_year_id: { type: integer, nullable: true }
+        date: { type: string, format: date }
+        title: { type: string, nullable: true }
+        content: { type: string }
+        category: { type: string, nullable: true }
+        status: { type: string, nullable: true }
+        created_at: { type: string, format: date-time, nullable: true }
+        updated_at: { type: string, format: date-time, nullable: true }
+        deleted_at: { type: string, format: date-time, nullable: true }
+    DailyNoteInput:
+      type: object
+      required: [date, content]
+      properties:
+        student_id: { type: integer, nullable: true }
+        section_id: { type: integer, nullable: true }
+        employee_id: { type: integer, nullable: true }
+        academic_year_id: { type: integer, nullable: true }
+        date: { type: string, format: date }
+        title: { type: string, nullable: true }
+        content: { type: string }
+        category: { type: string, nullable: true }
+        status: { type: string, nullable: true }
+    DailyNotePatch:
+      type: object
+      additionalProperties: true
+      description: Field catatan yang dikirim bersifat parsial.
+    SchoolBell:
+      type: object
+      required: [id, name, time, duration_seconds, is_active]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        day:
+          type: string
+          enum: [senin, selasa, rabu, kamis, jumat, sabtu]
+          nullable: true
+          description: Jika terisi, jadwal berulang setiap minggu; nilai ini diprioritaskan jika exception_date juga terisi.
+        time: { type: string, format: time }
+        duration_seconds: { type: integer, minimum: 0 }
+        schedule_type: { type: string, enum: [masuk, istirahat, pulang], nullable: true }
+        exception_date:
+          type: string
+          format: date
+          nullable: true
+          description: Jadwal sekali pada tanggal ini jika day kosong. Jika day terisi, jadwal tetap berulang mingguan.
+        is_active: { type: boolean }
+        created_at: { type: string, format: date-time, nullable: true }
+        updated_at: { type: string, format: date-time, nullable: true }
+        deleted_at: { type: string, format: date-time, nullable: true }
+    SchoolBellInput:
+      type: object
+      required: [name, time]
+      properties:
+        name: { type: string }
+        day:
+          type: string
+          enum: [senin, selasa, rabu, kamis, jumat, sabtu]
+          nullable: true
+          description: Jika terisi, jadwal berulang setiap minggu; nilai ini diprioritaskan jika exception_date juga terisi.
+        time: { type: string, pattern: '^\d{2}:\d{2}$' }
+        duration_seconds: { type: integer, minimum: 0, maximum: 3600, default: 0 }
+        schedule_type: { type: string, enum: [masuk, istirahat, pulang], nullable: true }
+        exception_date:
+          type: string
+          format: date
+          nullable: true
+          description: Jadwal sekali pada tanggal ini jika day kosong. Jika day terisi, jadwal tetap berulang mingguan.
+        is_active: { type: boolean, default: true }
+    SchoolBellPatch:
+      type: object
+      additionalProperties: true
+      description: Field jadwal bel yang dikirim bersifat parsial.
