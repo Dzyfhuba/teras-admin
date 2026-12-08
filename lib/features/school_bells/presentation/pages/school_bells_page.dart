@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:calendar_view/calendar_view.dart';
 // calendar_view uses Flutter Material widgets, separate from material_ui.
 // ignore: deprecated_member_use
