@@ -4,6 +4,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:teras_admin/features/students/data/models/student_import_result.dart';
 
 const String _studentImportPath = '/api/students/import';
+const int _maxImportFileSize = 10 * 1024 * 1024;
 
 // BEGIN TASK task-05-student-excel-import
 class StudentImportException implements Exception {
@@ -28,6 +29,12 @@ class StudentImportRepository {
   Future<StudentImportResult> importStudents(PlatformFile file) async {
     final bytes = await file.readAsBytes();
 
+    if (bytes.length > _maxImportFileSize) {
+      throw const StudentImportException(
+        message: 'Ukuran file maksimal 10 MB.',
+      );
+    }
+
     if (_dio.options.baseUrl.isEmpty) {
       throw StateError(
         'API_BASE_URL belum diatur. Atur URL server saat API tersedia.',
@@ -48,10 +55,34 @@ class StudentImportRepository {
       final message = responseData is Map && responseData['message'] is String
           ? responseData['message'] as String
           : 'Upload gagal (HTTP ${statusCode ?? 'unknown'}).';
-      throw StudentImportException(message: message);
+      throw StudentImportException(
+        message: _formatErrorResponse(message, responseData),
+      );
     }
 
     return _parseImportResult(response.data);
+  }
+
+  String _formatErrorResponse(String message, Object? responseData) {
+    if (responseData is! Map || responseData['errors'] is! Map) {
+      return message;
+    }
+
+    final details = <String>[];
+    final errors = Map<Object?, Object?>.from(responseData['errors'] as Map);
+    for (final entry in errors.entries) {
+      final field = entry.key.toString();
+      final value = entry.value;
+      if (value is List) {
+        for (final reason in value) {
+          details.add('$field: $reason');
+        }
+      } else if (value is String) {
+        details.add('$field: $value');
+      }
+    }
+
+    return details.isEmpty ? message : '$message\n${details.join('\n')}';
   }
 
   StudentImportResult _parseImportResult(Object? response) {
