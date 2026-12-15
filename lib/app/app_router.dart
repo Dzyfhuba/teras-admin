@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:teras_admin/features/academic_years/presentation/pages/academic_years_page.dart';
 import 'package:teras_admin/features/navigation/presentation/app_shell.dart';
 import 'package:teras_admin/features/students/presentation/pages/student_data_page.dart';
 import 'package:teras_admin/features/shared/presentation/pages/page_title_page.dart';
@@ -52,6 +53,15 @@ final GoRouter appRouter = GoRouter(
           path: '/guru',
           pageBuilder: (context, state) => CustomTransitionPage(
             child: const PageTitlePage('Data Guru'),
+            transitionsBuilder: (context, animation, secondaryAnimation, child) {
+              return FadeTransition(opacity: animation, child: child);
+            },
+          ),
+        ),
+        GoRoute(
+          path: '/tahun-ajaran',
+          pageBuilder: (context, state) => CustomTransitionPage(
+            child: const AcademicYearsPage(),
             transitionsBuilder: (context, animation, secondaryAnimation, child) {
               return FadeTransition(opacity: animation, child: child);
             },
