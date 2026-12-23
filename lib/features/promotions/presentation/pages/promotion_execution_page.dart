@@ -1429,6 +1429,8 @@ class _PromotionExecutionApi {
           Dio(
             BaseOptions(
               baseUrl: dotenv.get('API_BASE_URL'),
+              connectTimeout: const Duration(seconds: 10),
+              receiveTimeout: const Duration(seconds: 30),
               validateStatus: (status) => status != null,
               headers: {
                 'Accept': 'application/json',
