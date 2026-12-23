@@ -107,8 +107,19 @@ class _ImportStudentsDialogState extends State<ImportStudentsDialog> {
             _requestError = message;
           }
         } else {
-          _requestError =
-              error.message ?? 'Upload gagal. Periksa koneksi dan coba lagi.';
+          _requestError = switch (error.type) {
+            DioExceptionType.connectionTimeout ||
+            DioExceptionType.connectionError =>
+              'Tidak dapat terhubung ke server. Pastikan backend berjalan '
+                  'dan periksa API_BASE_URL.',
+            DioExceptionType.sendTimeout =>
+              'Pengiriman file melebihi batas waktu. Periksa koneksi.',
+            DioExceptionType.receiveTimeout =>
+              'Server belum mengirim hasil import. Periksa data siswa '
+                  'sebelum mengunggah ulang.',
+            _ =>
+              error.message ?? 'Upload gagal. Periksa koneksi dan coba lagi.',
+          };
         }
       });
     } on FormatException catch (error) {
