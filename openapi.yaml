@@ -266,7 +266,29 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ImportSummaryResponse' }
+        '202':
+          description: File diterima dan proses import dimasukkan ke antrean
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ImportAcceptedResponse' }
         '422': { $ref: '#/components/responses/ValidationError' }
+  /api/students/imports/{studentImport}:
+    parameters:
+      - name: studentImport
+        in: path
+        required: true
+        description: ID proses import yang diperoleh dari status_url
+        schema: { type: string }
+    get:
+      tags: [Students]
+      operationId: getStudentImportStatus
+      summary: Periksa status proses import siswa
+      responses:
+        '200':
+          description: Status proses dan ringkasan hasil (null selama belum selesai)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ImportStatusResponse' }
   # END TASK task-05-student-excel-import
 
   # BEGIN TASK task-06-excel-template
@@ -1236,6 +1258,45 @@ components:
                   sheet: { type: string }
                   row: { type: integer }
                   reason: { type: string }
+    ImportAcceptedResponse:
+      type: object
+      required: [message, data]
+      properties:
+        message: { type: string }
+        data:
+          type: object
+          required: [status_url]
+          properties:
+            status_url:
+              type: string
+              format: uri-reference
+              description: URL yang digunakan untuk memeriksa status proses import
+    ImportStatusResponse:
+      type: object
+      required: [message, data]
+      properties:
+        message: { type: string }
+        data:
+          type: object
+          required: [status, summary]
+          properties:
+            status: { type: string }
+            summary:
+              type: object
+              nullable: true
+              description: Null selama proses import belum selesai
+              properties:
+                imported: { type: integer }
+                skipped: { type: integer }
+                failed: { type: integer }
+                errors:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      sheet: { type: string }
+                      row: { type: integer }
+                      reason: { type: string }
     Section:
       type: object
       required: [id, academic_year_id, grade, name]
