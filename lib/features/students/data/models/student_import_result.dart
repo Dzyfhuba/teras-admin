@@ -15,7 +15,7 @@ class StudentImportResult {
   final List<StudentImportCellError> errors;
 
   factory StudentImportResult.fromJson(Map<String, dynamic> json) {
-    final imported = json['imported'];
+    final imported = json['imported'] ?? json['succeeded'];
     final skipped = json['skipped'];
     final failed = json['failed'];
     final rawErrors = json['errors'] ?? const [];
@@ -34,8 +34,20 @@ class StudentImportResult {
       errors: rawErrors.map((error) {
         if (error is! Map ||
             error['sheet'] is! String ||
-            error['row'] is! num ||
-            error['reason'] is! String) {
+            error['row'] is! num) {
+          throw const FormatException(
+            'Detail error import tidak sesuai kontrak API.',
+          );
+        }
+
+        final reason = error['reason'];
+        final fieldErrors = error['errors'];
+        final formattedReason = reason is String
+            ? reason
+            : fieldErrors is Map
+            ? _formatFieldErrors(fieldErrors)
+            : null;
+        if (formattedReason == null || formattedReason.isEmpty) {
           throw const FormatException(
             'Detail error import tidak sesuai kontrak API.',
           );
@@ -44,10 +56,18 @@ class StudentImportResult {
         return StudentImportCellError(
           sheet: error['sheet'] as String,
           row: (error['row'] as num).toInt(),
-          reason: error['reason'] as String,
+          reason: formattedReason,
         );
       }).toList(),
     );
   }
+
+  static String _formatFieldErrors(Map errors) => errors.entries
+      .map((entry) {
+        final messages = entry.value;
+        final text = messages is List ? messages.join(', ') : '$messages';
+        return '${entry.key}: $text';
+      })
+      .join('\n');
 }
 // END TASK task-05-student-excel-import
