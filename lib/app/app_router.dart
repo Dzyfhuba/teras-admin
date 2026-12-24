@@ -6,6 +6,7 @@ import 'package:teras_admin/features/students/presentation/pages/student_data_pa
 import 'package:teras_admin/features/sections/presentation/pages/section_data_page.dart';
 import 'package:teras_admin/features/shared/presentation/pages/page_title_page.dart';
 import 'package:teras_admin/features/school_bells/presentation/pages/school_bells_page.dart';
+import 'package:teras_admin/features/promotions/presentation/pages/promotion_status_page.dart';
 
 final GoRouter appRouter = GoRouter(
   initialLocation: '/siswa/data-siswa',
@@ -35,7 +36,7 @@ final GoRouter appRouter = GoRouter(
         GoRoute(
           path: '/siswa/kenaikan-kelas',
           pageBuilder: (context, state) => CustomTransitionPage(
-            child: const PageTitlePage('Kenaikan Kelas'),
+            child: const PromotionStatusPage(),
             transitionsBuilder: (context, animation, secondaryAnimation, child) {
               return FadeTransition(opacity: animation, child: child);
             },
