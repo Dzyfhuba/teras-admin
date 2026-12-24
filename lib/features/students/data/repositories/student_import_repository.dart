@@ -1,6 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:teras_admin/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:teras_admin/features/students/data/models/student_import_result.dart';
 
 const String _studentImportPath = '/api/students/import';
@@ -13,15 +13,7 @@ class StudentImportException implements Exception {
 }
 
 class StudentImportRepository {
-  StudentImportRepository({Dio? dio})
-    : _dio =
-          dio ??
-          Dio(
-            BaseOptions(
-              // API_BASE_URL adalah origin server, misalnya http://localhost:8000.
-              baseUrl: dotenv.get('API_BASE_URL'),
-            ),
-          );
+  StudentImportRepository({Dio? dio}) : _dio = dio ?? session.client.dio;
 
   final Dio _dio;
 

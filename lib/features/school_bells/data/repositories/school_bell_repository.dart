@@ -1,26 +1,18 @@
 // BEGIN TASK task-13-school-bell
 import 'package:dio/dio.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:teras_admin/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:teras_admin/features/school_bells/data/models/school_bell.dart';
 
 class SchoolBellRepository {
-  SchoolBellRepository({Dio? dio})
-    : _dio =
-          dio ??
-          Dio(
-            BaseOptions(
-              baseUrl: dotenv.get('API_BASE_URL'),
-              validateStatus: (status) => status != null,
-              headers: {'Authorization': 'Bearer ${dotenv.get('API_TOKEN')}'},
-            ),
-          );
+  SchoolBellRepository({Dio? dio}) : _dio = dio ?? session.client.dio;
 
   static const String _path = '/api/school-bells';
 
   final Dio _dio;
+  Options get _options => Options(validateStatus: (status) => status != null);
 
   Future<List<SchoolBell>> getAll() async {
-    final response = await _dio.get<Object?>(_path);
+    final response = await _dio.get<Object?>(_path, options: _options);
     _checkResponse(response);
 
     var data = response.data;
@@ -46,13 +38,18 @@ class SchoolBellRepository {
   }
 
   Future<void> create(SchoolBellInput bell) async {
-    final response = await _dio.post<Object?>(_path, data: bell.toJson());
+    final response = await _dio.post<Object?>(
+      _path,
+      options: _options,
+      data: bell.toJson(),
+    );
     _checkResponse(response);
   }
 
   Future<void> update(int id, SchoolBellInput bell) async {
     final response = await _dio.patch<Object?>(
       '$_path/${Uri.encodeComponent(id.toString())}',
+      options: _options,
       data: bell.toJson(),
     );
     _checkResponse(response);
@@ -61,6 +58,7 @@ class SchoolBellRepository {
   Future<void> delete(int id) async {
     final response = await _dio.delete<Object?>(
       '$_path/${Uri.encodeComponent(id.toString())}',
+      options: _options,
     );
     _checkResponse(response);
   }
