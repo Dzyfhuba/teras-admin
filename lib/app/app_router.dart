@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:teras_admin/features/academic_years/presentation/pages/academic_years_page.dart';
 import 'package:teras_admin/features/navigation/presentation/app_shell.dart';
 import 'package:teras_admin/features/students/presentation/pages/student_data_page.dart';
+import 'package:teras_admin/features/sections/presentation/pages/section_data_page.dart';
 import 'package:teras_admin/features/shared/presentation/pages/page_title_page.dart';
 import 'package:teras_admin/features/school_bells/presentation/pages/school_bells_page.dart';
 
@@ -25,7 +26,7 @@ final GoRouter appRouter = GoRouter(
         GoRoute(
           path: '/siswa/rombel',
           pageBuilder: (context, state) => CustomTransitionPage(
-            child: const PageTitlePage('Rombel'),
+            child: const SectionDataPage(),
             transitionsBuilder: (context, animation, secondaryAnimation, child) {
               return FadeTransition(opacity: animation, child: child);
             },
@@ -43,7 +44,7 @@ final GoRouter appRouter = GoRouter(
         GoRoute(
           path: '/rombel',
           pageBuilder: (context, state) => CustomTransitionPage(
-            child: const PageTitlePage('Rombel'),
+            child: const SectionDataPage(),
             transitionsBuilder: (context, animation, secondaryAnimation, child) {
               return FadeTransition(opacity: animation, child: child);
             },
