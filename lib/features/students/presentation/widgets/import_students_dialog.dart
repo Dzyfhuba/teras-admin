@@ -85,9 +85,42 @@ class _ImportStudentsDialogState extends State<ImportStudentsDialog> {
       }
       final responseData = error.response?.data;
       setState(() {
-        _requestError = responseData is Map && responseData['message'] is String
-            ? responseData['message'] as String
-            : error.message ?? 'Upload gagal. Periksa koneksi dan coba lagi.';
+        if (responseData is Map && responseData['message'] is String) {
+          final message = responseData['message'] as String;
+          final errors = responseData['errors'];
+          if (errors is Map) {
+            final details = <String>[];
+            for (final entry in errors.entries) {
+              final value = entry.value;
+              if (value is List) {
+                for (final reason in value) {
+                  details.add('${entry.key}: $reason');
+                }
+              } else if (value is String) {
+                details.add('${entry.key}: $value');
+              }
+            }
+            _requestError = details.isEmpty
+                ? message
+                : '$message\n${details.join('\n')}';
+          } else {
+            _requestError = message;
+          }
+        } else {
+          _requestError = switch (error.type) {
+            DioExceptionType.connectionTimeout ||
+            DioExceptionType.connectionError =>
+              'Tidak dapat terhubung ke server. Pastikan backend berjalan '
+                  'dan periksa API_BASE_URL.',
+            DioExceptionType.sendTimeout =>
+              'Pengiriman file melebihi batas waktu. Periksa koneksi.',
+            DioExceptionType.receiveTimeout =>
+              'Server belum mengirim hasil import. Periksa data siswa '
+                  'sebelum mengunggah ulang.',
+            _ =>
+              error.message ?? 'Upload gagal. Periksa koneksi dan coba lagi.',
+          };
+        }
       });
     } on FormatException catch (error) {
       if (!mounted) {
@@ -229,7 +262,7 @@ class _ImportStudentsDialogState extends State<ImportStudentsDialog> {
     return _feedbackContainer(
       context,
       child: Text(
-        'Error validasi dari server akan ditampilkan di sini.',
+        'Belum ada hasil import.',
         style: Theme.of(context).textTheme.bodySmall,
       ),
     );

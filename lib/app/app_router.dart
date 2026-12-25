@@ -1,9 +1,14 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:teras_admin/features/academic_years/presentation/pages/academic_years_page.dart';
 import 'package:teras_admin/features/navigation/presentation/app_shell.dart';
 import 'package:teras_admin/features/students/presentation/pages/student_data_page.dart';
-import 'package:teras_admin/features/shared/presentation/pages/page_title_page.dart';
+import 'package:teras_admin/features/sections/presentation/pages/section_data_page.dart';
+import 'package:teras_admin/features/employees/presentation/pages/employee_data_page.dart';
+import 'package:teras_admin/features/daily_notes/presentation/pages/daily_notes_page.dart';
+import 'package:teras_admin/features/promotions/presentation/pages/promotion_execution_page.dart';
 import 'package:teras_admin/features/school_bells/presentation/pages/school_bells_page.dart';
+import 'package:teras_admin/features/promotions/presentation/pages/promotion_status_page.dart';
 
 import 'package:teras_admin/features/auth/presentation/controllers/auth_controller.dart';
 
@@ -46,7 +51,7 @@ final GoRouter appRouter = GoRouter(
         GoRoute(
           path: '/siswa/rombel',
           pageBuilder: (context, state) => CustomTransitionPage(
-            child: const PageTitlePage('Rombel'),
+            child: const SectionDataPage(),
             transitionsBuilder:
                 (context, animation, secondaryAnimation, child) {
                   return FadeTransition(opacity: animation, child: child);
@@ -56,7 +61,7 @@ final GoRouter appRouter = GoRouter(
         GoRoute(
           path: '/siswa/kenaikan-kelas',
           pageBuilder: (context, state) => CustomTransitionPage(
-            child: const PageTitlePage('Kenaikan Kelas'),
+            child: const PromotionStatusPage(),
             transitionsBuilder:
                 (context, animation, secondaryAnimation, child) {
                   return FadeTransition(opacity: animation, child: child);
@@ -66,7 +71,7 @@ final GoRouter appRouter = GoRouter(
         GoRoute(
           path: '/rombel',
           pageBuilder: (context, state) => CustomTransitionPage(
-            child: const PageTitlePage('Rombel'),
+            child: const SectionDataPage(),
             transitionsBuilder:
                 (context, animation, secondaryAnimation, child) {
                   return FadeTransition(opacity: animation, child: child);
@@ -74,9 +79,23 @@ final GoRouter appRouter = GoRouter(
           ),
         ),
         GoRoute(
+          path: '/siswa/riwayat-kenaikan',
+          builder: (_, state) => const PromotionExecutionPage(),
+        ),
+        GoRoute(
           path: '/guru',
           pageBuilder: (context, state) => CustomTransitionPage(
-            child: const PageTitlePage('Data Guru'),
+            child: const EmployeeDataPage(),
+            transitionsBuilder:
+                (context, animation, secondaryAnimation, child) {
+                  return FadeTransition(opacity: animation, child: child);
+                },
+          ),
+        ),
+        GoRoute(
+          path: '/tahun-ajaran',
+          pageBuilder: (context, state) => CustomTransitionPage(
+            child: const AcademicYearsPage(),
             transitionsBuilder:
                 (context, animation, secondaryAnimation, child) {
                   return FadeTransition(opacity: animation, child: child);
@@ -96,7 +115,7 @@ final GoRouter appRouter = GoRouter(
         GoRoute(
           path: '/catatan-harian',
           pageBuilder: (context, state) => CustomTransitionPage(
-            child: const PageTitlePage('Catatan Harian'),
+            child: const DailyNotesPage(),
             transitionsBuilder:
                 (context, animation, secondaryAnimation, child) {
                   return FadeTransition(opacity: animation, child: child);

@@ -99,7 +99,21 @@ class _AppSidebarState extends State<AppSidebar> {
             selectedLocation: widget.location,
             onTap: widget.onNavigate,
           ),
+          NavigationItem(
+            icon: Icons.calendar_today_outlined,
+            label: 'Tahun Ajaran',
+            location: '/tahun-ajaran',
+            selectedLocation: widget.location,
+            onTap: widget.onNavigate,
+          ),
           Divider(thickness: 2),
+          NavigationItem(
+            icon: Icons.history,
+            label: 'Riwayat Kenaikan',
+            location: '/siswa/riwayat-kenaikan',
+            selectedLocation: widget.location,
+            onTap: widget.onNavigate,
+          ),
           NavigationItem(
             icon: Icons.notifications_active_outlined,
             label: 'Bel Sekolah',

@@ -32,6 +32,14 @@ class ApiClient {
       ),
     );
   }
+  Dio createFeatureClient() {
+    final client = Dio(
+      dio.options.copyWith(validateStatus: (status) => status != null),
+    );
+    client.interceptors.addAll(dio.interceptors);
+    return client;
+  }
+
   final Dio dio;
   String? token;
   void Function()? onUnauthorized;
